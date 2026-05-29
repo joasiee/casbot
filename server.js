@@ -1,3 +1,7 @@
+// paylogic-watcher — educational experiment. See README for full disclaimer.
+// Polls a Paylogic resale category, notifies on availability, and optionally
+// drives the checkout to the iDEAL bank URL with a Telegram confirmation.
+
 import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { fetchCategoryStatus } from './src/paylogic.js';
@@ -101,11 +105,6 @@ async function runConfirmedCheckout(snap) {
     console.log('[checkout] flip ignored — a checkout session is already in flight');
     return;
   }
-  if (!tg) {
-    console.log('[checkout] no Telegram configured — cannot ask for confirmation, skipping interactive checkout');
-    return;
-  }
-
   const sid = randomBytes(6).toString('hex');
   activeSession = sid;
   console.log(`[checkout] starting session ${sid}`);
@@ -205,11 +204,9 @@ async function tick() {
         url: PUBLIC_URL, priority: 'urgent', tags: ['tada'],
       }).catch(e => console.error('[notify:flip] error', e));
 
-      if (AUTO_CART && customerComplete) {
+      if (AUTO_CART && customerComplete && tg) {
         // Fire-and-forget — runCheckout is long-running (waits for user confirm).
         runConfirmedCheckout(snap).catch(e => console.error('[checkout] crashed', e));
-      } else if (AUTO_CART && !customerComplete) {
-        console.log('[checkout] AUTO_CART set but CUSTOMER_* incomplete — skipping');
       }
     } else if (now !== prev) {
       console.log(`[change] ${snap.name}: ${prev} -> ${now}`);
@@ -224,7 +221,18 @@ async function tick() {
   }
 }
 
-console.log(`paylogic-watcher | shop=${SHOP_UID} category=${CATEGORY_UID} interval=${POLL_MS}ms ntfy=${NTFY_TOPIC ? 'on' : 'off'} telegram=${tg ? 'on' : 'off'} autoCart=${AUTO_CART} checkout=${customerComplete ? 'interactive' : 'cart-only'}`);
+const checkoutMode = !AUTO_CART
+  ? 'disabled'
+  : !tg
+    ? 'disabled (AUTO_CART needs TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID)'
+    : !customerComplete
+      ? 'disabled (AUTO_CART needs all CUSTOMER_* env vars set)'
+      : 'interactive';
+
+console.log(`paylogic-watcher | shop=${SHOP_UID} category=${CATEGORY_UID} interval=${POLL_MS}ms ntfy=${NTFY_TOPIC ? 'on' : 'off'} telegram=${tg ? 'on' : 'off'} autoCart=${AUTO_CART} checkout=${checkoutMode}`);
+if (AUTO_CART && (!tg || !customerComplete)) {
+  console.warn(`[config] AUTO_CART is set but the interactive checkout is ${checkoutMode}; flips will only notify.`);
+}
 tick();
 setInterval(tick, POLL_MS);
 
@@ -249,7 +257,7 @@ app.get('/', (_req, res) => {
 <tr><th>ntfy</th><td>${NTFY_TOPIC ? 'configured' : '(unset)'}</td></tr>
 <tr><th>telegram</th><td>${tg ? 'configured' : '(unset)'}</td></tr>
 <tr><th>auto-cart</th><td>${AUTO_CART ? 'enabled' : 'disabled'}</td></tr>
-<tr><th>checkout</th><td>${!AUTO_CART ? 'n/a' : !customerComplete ? 'cart-only (set CUSTOMER_*)' : 'interactive (Telegram confirm)'}</td></tr>
+<tr><th>checkout</th><td>${checkoutMode}</td></tr>
 <tr><th>active session</th><td>${activeSession || '(none)'}</td></tr>
 </table>
 <h3>Recent flips</h3>

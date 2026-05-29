@@ -1,5 +1,13 @@
 # paylogic-watcher
 
+> ⚠️ **For educational purposes only.** This repository is a personal
+> experiment in web scraping, browser automation, and payment-flow handoff
+> design. It is not intended for production use, commercial use, or any use
+> that violates a third-party platform's terms of service. The author is not
+> affiliated with Paylogic and assumes no liability for any consequences of
+> running this code. By using it you accept all responsibility for compliance
+> with the terms of service of any platform you point it at.
+
 Polls a Paylogic resale category and pings you the moment a ticket becomes
 available. Optionally drives a headless browser through the full checkout to
 the iDEAL bank-payment URL — with an interactive Telegram confirmation step
@@ -167,10 +175,9 @@ Spin up an Always-Free Ampere instance, install Docker, then
 
 - `server.js` — Express app, poller, status view, Telegram callback wiring
 - `src/paylogic.js` — the single HTTP call that does the availability check
-- `src/notify.js` — ntfy.sh + Telegram non-interactive sender
+- `src/notify.js` — ntfy.sh push helper
 - `src/telegram-bot.js` — long-polling Telegram bot with inline-keyboard callbacks
 - `src/checkout.js` — Playwright auto-checkout with pause-and-resume confirmation
-- `src/cart.js` — cart-only fallback (used when CUSTOMER_* env vars are absent)
 - `src/state.js` — persistent state + flip history
 - `Dockerfile`, `fly.toml` — deploy
 
@@ -178,4 +185,6 @@ Spin up an Always-Free Ampere instance, install Docker, then
 
 - Resale platforms have bot mitigation. If the selectors stop matching, the
   Telegram message will say "Auto-checkout failed" with the error.
-- This may violate Paylogic's terms of service. Use at your own risk.
+- This may violate Paylogic's terms of service. Use at your own risk —
+  again, this code exists for learning and experimentation, not for
+  large-scale or commercial automation.

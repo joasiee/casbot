@@ -4,7 +4,7 @@
 // If it resolves to anything else (cancel, timeout) we release the cart.
 //
 // `awaitConfirmation(details)` is provided by the caller. It receives
-// { name, price, currency, basketId } and must return a promise resolving to
+// { name, price, basketId } and must return a promise resolving to
 // 'confirm' | 'cancel' | 'timeout'.
 
 import { chromium } from 'playwright';
