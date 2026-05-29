@@ -1,0 +1,33 @@
+app = "paylogic-watcher"
+primary_region = "ams"
+
+[build]
+
+[env]
+  POLL_MS = "15000"
+  SHOP_UID = "88edce7d85834390834acb334b572e75"
+  CATEGORY_UID = "6d4edc182be34398a3ac71de7622d801"
+  PORT = "3000"
+  STATE_FILE = "/data/state.json"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/healthz"
+
+[[mounts]]
+  source = "watcher_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
